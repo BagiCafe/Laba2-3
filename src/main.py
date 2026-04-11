@@ -4,7 +4,7 @@ from src.sources.generator_source import TaskSourceGenerator
 from src.sources.file_source import TaskSourceFile
 from src.sources.api_source import TaskSourceAPI
 from src.models.task import TaskSource, Task
-from src.exceptions import TaskStateError
+from src.models.task_queue import TaskQueue
 
 def setup_logging() -> None:
     """Настройка логирования только в консоль."""
@@ -30,10 +30,30 @@ def process_tasks(source: TaskSource, logger: logging.Logger) -> None:
         logger.info(f"      Завершена: {task.is_completed}")
         logger.info(f"      Отменена: {task.is_failed}")
 
+def process_queue(queue: TaskQueue, logger: logging.Logger) -> None:
+    """Обработка очереди задач"""
+    for task in queue:
+        logger.info(f"  Задача {task.id}: статус {task.status}, приоритет {task.priority}")
+
+    for task in queue.filter_by_status("created"):
+        logger.info(f"  Фильтр - created: Задача {task.id}")
+
+    for task in queue.filter_by_priority(5, 10):
+        logger.info(f"  Фильтр - priority 5-10: Задача {task.id}")
+
 def main() -> None:
     setup_logging()
     logger = logging.getLogger(__name__)
     logger.info("Запуск")
+
+    queue = TaskQueue(max_size=10)
+    queue.add_task(Task(1, "Задача 1", status="created", priority=5))
+    queue.add_task(Task(2, "Задача 2", status="in_progress", priority=3))
+    queue.add_task(Task(3, "Задача 3", status="created", priority=8))
+    queue.add_task(Task(4, "Задача 4", status="completed", priority=1))
+    queue.add_task(Task(5, "Задача 5", status="created", priority=2))
+
+    process_queue(queue, logger)
 
     generator = TaskSourceGenerator()
     api = TaskSourceAPI()
